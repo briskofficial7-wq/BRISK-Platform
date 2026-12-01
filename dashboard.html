@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الصفحة الرئيسية | BRISK</title>
+  <link rel="icon" href="./brisk-logo.png" type="image/png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="auth-card wide">
+    <div class="logo-box"><img src="./brisk-logo.png" alt="BRISK" style="height:64px;" /></div>
+    <h1>مرحباً بك في منصة بريسك 🎉</h1>
+    <p class="subtitle">حسابك مربوط بقاعدة بيانات PostgreSQL الحقيقية على Supabase</p>
+
+    <div id="adminBanner" style="display:none;margin-bottom:18px;">
+      <a href="./admin.html" class="btn btn-gold">⚙️ الدخول إلى لوحة التحكم الإدارية (9 أقسام) ←</a>
+    </div>
+
+    <div id="profileBox" class="info-list">جاري تحميل بياناتك من قاعدة البيانات...</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <a href="./verify-cert.html" class="btn btn-primary" style="font-size:14px;">🎓 التحقق من الشهادات</a>
+      <button onclick="openComplaintModal()" class="btn btn-outline" style="font-size:14px;">📩 إرسال شكوى / ملاحظة</button>
+    </div>
+
+    <button onclick="logout()" class="btn btn-outline" style="color:#b91c1c;border-color:#fecaca;background:#fef2f2;">تسجيل الخروج</button>
+  </div>
+
+  <!-- Quick Complaint Modal -->
+  <div id="compModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;padding:16px;z-index:999;">
+    <div class="auth-card" style="max-width:440px;">
+      <h1 style="font-size:20px;">صندوق الشكاوى والملاحظات</h1>
+      <div id="compAlert" class="alert-box"></div>
+      <form id="compForm">
+        <div class="form-group">
+          <label>نص الشكوى أو الملاحظة</label>
+          <textarea id="compText" rows="4" class="form-control" placeholder="اكتب ملاحظتك لإدارة بريسك..." required></textarea>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="submit" class="btn btn-primary">إرسال</button>
+          <button type="button" onclick="document.getElementById('compModal').style.display='none'" class="btn btn-outline">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script>
+let currentUser = null;
+(async function () {
+  const { data: { session } } = await window.sb.auth.getSession();
+  if (!session) { window.location.href = "./login.html"; return; }
+  currentUser = session.user;
+
+  const { data: prof } = await window.sb.from("profiles").select("*").eq("id", session.user.id).single();
+  const box = document.getElementById("profileBox");
+  if (!prof) {
+    box.innerHTML = `<div class="info-row"><span>البريد الإلكتروني</span><strong dir="ltr">${session.user.email}</strong></div>`;
+    return;
+  }
+  if (prof.status === "disabled") {
+    alert("تم تعطيل هذا الحساب من قبل الإدارة.");
+    await window.sb.auth.signOut();
+    window.location.href = "./login.html";
+    return;
+  }
+  if (prof.role === "admin" || prof.role === "staff") {
+    document.getElementById("adminBanner").style.display = "block";
+  }
+  const roleNames = { admin: "مدير النظام", staff: "موظف", trainer: "مدرب", student: "طالب" };
+  box.innerHTML = `
+    <div class="info-row"><span>الاسم الرباعي</span><strong>${prof.full_name}</strong></div>
+    <div class="info-row"><span>البريد الإلكتروني</span><strong dir="ltr">${prof.email}</strong></div>
+    <div class="info-row"><span>الواتساب</span><strong dir="ltr">${prof.whatsapp || '—'}</strong></div>
+    <div class="info-row"><span>الجامعة</span><strong>${prof.university || '—'}</strong></div>
+    <div class="info-row"><span>الكلية والتخصص</span><strong>${prof.faculty || '—'} — ${prof.major || '—'}</strong></div>
+    <div class="info-row"><span>الصلاحية</span><strong style="color:var(--purple);">${roleNames[prof.role] || prof.role}</strong></div>
+  `;
+})();
+
+function openComplaintModal() {
+  document.getElementById("compModal").style.display = "flex";
+}
+
+document.getElementById("compForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const content = document.getElementById("compText").value.trim();
+  const { error } = await window.sb.from("complaints").insert({ user_id: currentUser.id, content });
+  if (error) return showAlert("compAlert", "حدث خطأ: " + error.message);
+  showAlert("compAlert", "✅ تم إرسال رسالتك إلى الإدارة بنجاح.", "success");
+  document.getElementById("compText").value = "";
+  setTimeout(() => document.getElementById("compModal").style.display = "none", 1200);
+});
+
+async function logout() {
+  await window.sb.auth.signOut();
+  window.location.href = "./login.html";
+}
+</script>
+</body>
+</html>

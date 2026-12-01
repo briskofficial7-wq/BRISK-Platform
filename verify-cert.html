@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>التحقق واسترجاع الشهادات | BRISK</title>
+  <link rel="icon" href="./brisk-logo.png" type="image/png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .cert-box {
+      border: 6px double #4c2481; border-radius: 16px; padding: 24px 18px;
+      text-align: center; margin-top: 18px; background: #fff; position: relative;
+    }
+    .cert-box::before {
+      content: ""; position: absolute; inset: 7px; border: 2px solid #e6b036;
+      border-radius: 10px; pointer-events: none;
+    }
+    @media print { .no-print { display: none !important; } body { background: #fff; padding: 0; } .auth-card { box-shadow: none; border: none; max-width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="auth-card wide">
+    <div class="no-print">
+      <div class="logo-box"><img src="./brisk-logo.png" alt="BRISK" style="height:64px;" /></div>
+      <h1>بوابة التحقق واسترجاع الشهادات</h1>
+      <p class="subtitle">تحقق من صحة أي شهادة صادرة عن شركة بريسك بالكود المرجعي، أو استرجع شهاداتك المحفوظة برقم جوالك.</p>
+
+      <form id="verifyForm" style="display:flex;gap:8px;margin-bottom:14px;">
+        <input id="queryInput" class="form-control" dir="ltr" placeholder="أدخل كود الشهادة (Brisk-2026_00001) أو رقم الجوال" required />
+        <button type="submit" class="btn btn-primary" style="width:auto;white-space:nowrap;">بحث 🔍</button>
+      </form>
+      <div id="vAlert" class="alert-box"></div>
+    </div>
+
+    <div id="resultsWrap"></div>
+
+    <div class="no-print" style="text-align:center;margin-top:18px;">
+      <a href="./index.html" class="text-link">← العودة للصفحة الرئيسية</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script>
+async function searchCert(q) {
+  const wrap = document.getElementById("resultsWrap");
+  wrap.innerHTML = "";
+  document.getElementById("vAlert").style.display = "none";
+
+  const clean = q.trim();
+  const { data, error } = await window.sb
+    .from("certificates")
+    .select("*")
+    .or(`serial_id.ilike.${clean},student_phone.ilike.%${clean}%`)
+    .eq("status", "active");
+
+  if (error || !data || !data.length) {
+    showAlert("vAlert", "لم يتم العثور على شهادة مفعلة مطابقة لهذا الكود أو الرقم. تواصل مع إدارة بريسك للمساعدة.");
+    return;
+  }
+
+  showAlert("vAlert", `✅ تم العثور على ${data.length} شهادة معتمدة وموثّقة من شركة بريسك`, "success");
+  wrap.innerHTML = data.map(c => `
+    <div class="cert-box">
+      <img src="./brisk-logo.png" alt="BRISK" style="height:54px;margin:0 auto 6px;display:block;" />
+      <div style="font-size:12px;color:#c9941d;font-weight:900;">شهادة معتمدة وموثّقة — BRISK</div>
+      <h2 style="color:#4c2481;margin:8px 0 4px;">${c.student_name}</h2>
+      <p style="margin:6px 0 12px;font-size:15px;">اجتاز بنجاح متطلبات: <strong style="color:#4c2481;">${c.related_title}</strong> ${c.hours ? `(${c.hours} ساعة)` : ""}</p>
+      <div style="font-size:13px;color:#645c75;margin-bottom:14px;">
+        الرقم المرجعي: <strong dir="ltr" style="color:#4c2481;">${c.serial_id}</strong> | تاريخ الإصدار: <strong>${c.issued_at}</strong>
+      </div>
+      <div class="no-print" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-gold" style="width:auto;padding:9px 16px;font-size:13.5px;" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+        ${c.file_url ? `<a href="${c.file_url}" target="_blank" class="btn btn-primary" style="width:auto;padding:9px 16px;font-size:13.5px;">📥 تحميل النسخة الأصلية</a>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("verifyForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  searchCert(document.getElementById("queryInput").value);
+});
+
+const urlCode = new URLSearchParams(window.location.search).get("code");
+if (urlCode) {
+  document.getElementById("queryInput").value = urlCode;
+  searchCert(urlCode);
+}
+</script>
+</body>
+</html>

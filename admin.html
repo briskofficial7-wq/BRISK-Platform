@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم الإدارية | BRISK 1.0</title>
+  <link rel="icon" href="./brisk-logo.png" type="image/png" />
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <img src="./brisk-logo.png" alt="BRISK" />
+      <div>
+        <strong>BRISK 1.0</strong>
+        <span>لوحة التحكم الإدارية</span>
+      </div>
+    </div>
+
+    <button class="nav-item active" onclick="showSection('sec-overview', this)">📊 الرئيسية والإحصائيات</button>
+    <button class="nav-item" onclick="showSection('sec-users', this)">👥 إدارة المستخدمين</button>
+    <button class="nav-item" onclick="showSection('sec-staff', this)">🧑‍💼 إدارة الموظفين</button>
+    <button class="nav-item" onclick="showSection('sec-finance', this)">💰 إدارة الرسوم المالية</button>
+    <button class="nav-item" onclick="showSection('sec-certs', this)">🎓 إدارة إصدار الشهادات</button>
+    <button class="nav-item" onclick="showSection('sec-courses', this)">📚 إدارة الكورسات</button>
+    <button class="nav-item" onclick="showSection('sec-projects', this)">🚀 إدارة المشاريع</button>
+    <button class="nav-item" onclick="showSection('sec-announcements', this)">📢 إدارة الإعلانات</button>
+    <button class="nav-item" onclick="showSection('sec-complaints', this)">📩 صندوق الشكاوى</button>
+
+    <div style="margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,0.14);">
+      <a href="./verify-cert.html" target="_blank" class="nav-item" style="text-decoration:none;">🔍 بوابة التحقق من الشهادات</a>
+      <button class="nav-item" onclick="adminLogout()" style="color:#fecaca;">🚪 تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="burger-btn" onclick="toggleSidebar(true)">☰</button>
+        <div>
+          <strong id="pageTitle" style="font-size:18px;color:var(--purple-deep);">لوحة التحكم الرئيسية</strong>
+          <div id="adminUserLabel" style="font-size:12px;color:var(--muted);font-weight:700;">جاري التحقق من الصلاحية...</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="refreshAllData()">🔄 تحديث البيانات</button>
+        <a href="./dashboard.html" class="btn btn-primary btn-sm">حسابي</a>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. MAIN OVERVIEW -->
+      <section id="sec-overview" class="section-view active">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">إجمالي المسجلين</div><div id="kpiTotalUsers" class="kpi-val">0</div></div>
+          <div class="kpi-card green"><div class="kpi-label">الحسابات النشطة</div><div id="kpiActiveUsers" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">الحسابات المعطلة</div><div id="kpiDisabledUsers" class="kpi-val">0</div></div>
+          <div class="kpi-card gold"><div class="kpi-label">الكورسات المتاحة</div><div id="kpiActiveCourses" class="kpi-val">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">الكورسات المنتهية</div><div id="kpiCompletedCourses" class="kpi-val">0</div></div>
+          <div class="kpi-card gold"><div class="kpi-label">المشاريع المنشأة</div><div id="kpiTotalProjects" class="kpi-val">0</div></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card"><h3>📈 آخر تسجيلات الشهر</h3><canvas id="chartRegistrations" height="200"></canvas></div>
+          <div class="card"><h3>🏛️ المسجلون حسب الجامعات</h3><canvas id="chartUniversities" height="200"></canvas></div>
+          <div class="card"><h3>🎓 نسب الكليات</h3><canvas id="chartFaculties" height="200"></canvas></div>
+          <div class="card"><h3>🏅 نسب أنواع الشهادات المصدرة</h3><canvas id="chartCerts" height="200"></canvas></div>
+        </div>
+      </section>
+
+      <!-- 2. USERS MANAGEMENT -->
+      <section id="sec-users" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">إجمالي الحسابات</div><div id="uTotal" class="kpi-val">0</div></div>
+          <div class="kpi-card green"><div class="kpi-label">الحسابات الفعالة</div><div id="uActive" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">الحسابات المعطلة</div><div id="uDisabled" class="kpi-val">0</div></div>
+        </div>
+        <div class="toolbar">
+          <input id="userSearch" class="form-control" style="max-width:300px;" placeholder="بحث بالاسم أو الإيميل أو الجامعة..." oninput="renderUsersTable()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم الرباعي</th><th>الإيميل</th><th>الواتساب</th><th>الجامعة</th><th>التخصص</th><th>المنصب</th><th>الحالة</th><th>التحكم</th>
+              </tr>
+            </thead>
+            <tbody id="usersTbody"></tbody>
+          </table>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-gold btn-sm" onclick="exportTableCSV('users')">📥 تصدير Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+        </div>
+      </section>
+
+      <!-- 3. STAFF MANAGEMENT -->
+      <section id="sec-staff" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">عدد الموظفين</div><div id="sStaffCount" class="kpi-val">0</div></div>
+          <div class="kpi-card gold"><div class="kpi-label">عدد المدراء</div><div id="sAdminCount" class="kpi-val">0</div></div>
+          <div class="kpi-card green"><div class="kpi-label">عدد المدربين</div><div id="sTrainerCount" class="kpi-val">0</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th><th>الإيميل</th><th>الواتساب</th><th>المنصب</th><th>الحالة</th><th>العهدة / الإيرادات ($)</th><th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="staffTbody"></tbody>
+          </table>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-gold btn-sm" onclick="exportTableCSV('staff')">📥 تصدير Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+        </div>
+      </section>
+
+      <!-- 4. FINANCIAL MANAGEMENT -->
+      <section id="sec-finance" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card green"><div class="kpi-label">الرصيد المتاح في الخزينة</div><div id="fBalance" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">المصروفات التشغيلية</div><div id="fExpense" class="kpi-val">0</div></div>
+          <div class="kpi-card gold"><div class="kpi-label">المصروف للموظفين والمدربين</div><div id="fPayout" class="kpi-val">0</div></div>
+        </div>
+
+        <div class="card">
+          <h3>➕ تسجيل معاملة مالية جديدة</h3>
+          <form id="financeForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>نوع المعاملة</label>
+                <select id="finType" class="form-control" required>
+                  <option value="income">إيراد (رسوم كورس / اشتراك)</option>
+                  <option value="expense">مصروف تشغيلي / مشتريات</option>
+                  <option value="staff_payout">صرف مستحقات لموظف / مدرب</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>المبلغ</label>
+                <input id="finAmount" type="number" step="0.01" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label>الكورس المرتبط (اختياري)</label>
+                <select id="finCourse" class="form-control"><option value="">— بدون —</option></select>
+              </div>
+              <div class="form-group">
+                <label>الموظف / المدرب (اختياري)</label>
+                <select id="finStaff" class="form-control"><option value="">— بدون —</option></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>تفاصيل المعاملة (الغرض / مكان الشراء / اسم الطالب)</label>
+              <input id="finDetails" class="form-control" placeholder="مثال: رسوم اشتراك دورة بايثون..." required />
+            </div>
+            <button type="submit" class="btn btn-primary">💾 حفظ المعاملة المالية</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>📊 سجل المعاملات المالية</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>التفاصيل</th></tr></thead>
+              <tbody id="financeTbody"></tbody>
+            </table>
+          </div>
+          <div class="export-bar">
+            <button class="btn btn-gold btn-sm" onclick="exportTableCSV('finance')">📥 تصدير Excel</button>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CERTIFICATES MANAGEMENT -->
+      <section id="sec-certs" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card green"><div class="kpi-label">الشهادات المصدرة (الفعالة)</div><div id="cActiveCount" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">الشهادات المعطلة / الأرشيف</div><div id="cRevokedCount" class="kpi-val">0</div></div>
+        </div>
+
+        <div class="toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="openModal('certModal')">➕ إصدار / أرشفة شهادة جديدة</button>
+            <button id="certTrashBtn" class="btn btn-outline" onclick="toggleCertArchive()">🗑️ عرض الأرشيف (المعطلة)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>الرقم المرجعي</th><th>اسم الطالب</th><th>النوع</th><th>المساق / المشروع</th><th>الساعات</th><th>الحالة</th><th>التحكم</th></tr>
+            </thead>
+            <tbody id="certsTbody"></tbody>
+          </table>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-gold btn-sm" onclick="exportTableCSV('certs')">📥 تصدير Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+        </div>
+      </section>
+
+      <!-- 6. COURSES MANAGEMENT -->
+      <section id="sec-courses" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card green"><div class="kpi-label">الكورسات الفعالة</div><div id="coActive" class="kpi-val">0</div></div>
+          <div class="kpi-card"><div class="kpi-label">الكورسات المنتهية</div><div id="coCompleted" class="kpi-val">0</div></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('courseModal')">➕ إنشاء كورس جديد</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>عنوان الكورس</th><th>الساعات</th><th>السعر</th><th>المدرب</th><th>المقاعد</th><th>الحالة</th><th>التحكم</th></tr></thead>
+            <tbody id="coursesTbody"></tbody>
+          </table>
+        </div>
+        <div class="export-bar">
+          <button class="btn btn-gold btn-sm" onclick="exportTableCSV('courses')">📥 تصدير Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة / PDF</button>
+        </div>
+      </section>
+
+      <!-- 7. PROJECTS MANAGEMENT -->
+      <section id="sec-projects" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card green"><div class="kpi-label">المشاريع المعلنة</div><div id="prPublished" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">المشاريع الملغاة</div><div id="prCancelled" class="kpi-val">0</div></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('projectModal')">➕ إعلان عن مشروع جديد</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>عنوان المشروع</th><th>الفئة المستهدفة</th><th>الجهة الداعمة</th><th>بدء التنفيذ</th><th>المقاعد</th><th>الحالة</th><th>التحكم</th></tr></thead>
+            <tbody id="projectsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. ANNOUNCEMENTS MANAGEMENT -->
+      <section id="sec-announcements" class="section-view">
+        <div class="kpi-grid">
+          <div class="kpi-card green"><div class="kpi-label">الإعلانات الفعالة</div><div id="anActive" class="kpi-val">0</div></div>
+          <div class="kpi-card red"><div class="kpi-label">الإعلانات المؤرشفة</div><div id="anArchived" class="kpi-val">0</div></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('announceModal')">➕ إنشاء إعلان جديد</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>عنوان الإعلان</th><th>الفئة المستهدفة</th><th>التاريخ</th><th>الحالة</th><th>التحكم</th></tr></thead>
+            <tbody id="announceTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. COMPLAINTS BOX -->
+      <section id="sec-complaints" class="section-view">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>اسم الحساب</th><th>التاريخ</th><th>الشكوى</th><th>حالة الرد</th><th>عرض والرد</th></tr></thead>
+            <tbody id="complaintsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CREATE CERTIFICATE -->
+  <div id="certModal" class="modal">
+    <div class="modal-box">
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--purple);">🎓 إصدار أو أرشفة شهادة (BRISK)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('certModal')">✕</button>
+      </div>
+      <form id="certForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>الرقم المرجعي (اتركه فارغاً للتوليد الآلي Brisk-2026_00001)</label>
+            <input id="cSerial" class="form-control" dir="ltr" placeholder="Brisk-2026_00001" />
+          </div>
+          <div class="form-group">
+            <label>اسم الطالب (اختر من المسجلين أو اكتب يدوياً)</label>
+            <input id="cStudentName" list="studentsDatalist" class="form-control" required />
+            <datalist id="studentsDatalist"></datalist>
+          </div>
+          <div class="form-group">
+            <label>رقم جوال الطالب (لاسترجاع الشهادة عند فقدانها)</label>
+            <input id="cStudentPhone" class="form-control" dir="ltr" placeholder="059xxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label>نوع الشهادة</label>
+            <select id="cType" class="form-control" required>
+              <option value="course">شهادة إتمام كورس</option>
+              <option value="project">شهادة إنشاء مشروع</option>
+              <option value="experience">شهادة خبرة</option>
+              <option value="volunteer">شهادة تطوع</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>اسم المساق أو المشروع المرتبط</label>
+            <input id="cRelated" class="form-control" placeholder="مثال: البرمجة بلغة Python" required />
+          </div>
+          <div class="form-group">
+            <label>عدد الساعات التدريبية</label>
+            <input id="cHours" type="number" class="form-control" value="30" />
+          </div>
+          <div class="form-group">
+            <label>اسم مصدر الشهادة (اختياري)</label>
+            <input id="cIssuer" class="form-control" value="إدارة شركة بريسك" />
+          </div>
+          <div class="form-group">
+            <label>تاريخ الإصدار</label>
+            <input id="cDate" type="date" class="form-control" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>نص مخصص / تقدير (اختياري)</label>
+          <input id="cNote" class="form-control" placeholder="تقديراً لالتزامه وتفوقه..." />
+        </div>
+        <div class="form-group">
+          <label>إرفاق نسخة الشهادة الأصلية (PDF أو صورة — اختياري لحفظ الشهادات القديمة)</label>
+          <input id="cFile" type="file" accept=".pdf,image/*" class="form-control" />
+        </div>
+        <button type="submit" id="certSubmitBtn" class="btn btn-primary" style="width:100%;">✅ إصدار وحفظ الشهادة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CERTIFICATE PREVIEW & QR -->
+  <div id="certPreviewModal" class="modal">
+    <div class="modal-box" style="max-width:760px;">
+      <div class="toolbar no-print">
+        <h3 style="margin:0;color:var(--purple);">معاينة الشهادة الرسمية</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('certPreviewModal')">✕</button>
+      </div>
+      <div id="certPrintArea" class="cert-print-box">
+        <img src="./brisk-logo.png" alt="BRISK" style="height:64px;margin:0 auto 8px;display:block;" />
+        <div style="font-size:12px;letter-spacing:2px;color:var(--gold-dark);font-weight:900;">BRISK — BEYOND RISKS</div>
+        <h2 id="cpTypeTitle" style="color:var(--purple);margin:6px 0;">شهادة إتمام واجتياز</h2>
+        <p style="margin:0 0 10px;color:var(--muted);">تشهد شركة بريسك للتدريب الأكاديمي والتقني بأن:</p>
+        <div id="cpName" style="font-size:26px;font-weight:900;color:var(--purple-deep);margin:8px 0;"></div>
+        <p id="cpDesc" style="max-width:520px;margin:8px auto 16px;font-size:15px;"></p>
+        <div style="display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:14px;border-top:1px dashed var(--border);padding-top:14px;">
+          <div style="text-align:right;font-size:13px;">
+            <div><strong>الرقم المرجعي:</strong> <span id="cpSerial" dir="ltr" style="color:var(--purple);font-weight:900;"></span></div>
+            <div><strong>تاريخ الإصدار:</strong> <span id="cpDate"></span></div>
+            <div><strong>المعتمد:</strong> <span id="cpIssuer"></span></div>
+          </div>
+          <div id="cpQrBox" style="padding:6px;background:#fff;border:1px solid var(--border);border-radius:10px;"></div>
+        </div>
+      </div>
+      <div class="export-bar no-print" style="justify-content:center;">
+        <button class="btn btn-gold" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+        <a id="cpFileLink" href="#" target="_blank" class="btn btn-primary" style="display:none;">📥 تحميل النسخة المرفقة</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE COURSE -->
+  <div id="courseModal" class="modal">
+    <div class="modal-box">
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--purple);">📚 إنشاء كورس جديد</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('courseModal')">✕</button>
+      </div>
+      <form id="courseForm">
+        <div class="form-grid">
+          <div class="form-group"><label>عنوان الكورس</label><input id="coTitle" class="form-control" required /></div>
+          <div class="form-group"><label>عدد الساعات</label><input id="coHours" type="number" class="form-control" value="30" required /></div>
+          <div class="form-group"><label>اسم المدرب</label><input id="coTrainer" class="form-control" required /></div>
+          <div class="form-group"><label>السعر</label><input id="coPrice" type="number" step="0.01" class="form-control" value="0" /></div>
+          <div class="form-group"><label>الفئة المستهدفة</label><input id="coTarget" class="form-control" /></div>
+          <div class="form-group"><label>عدد المقاعد</label><input id="coSeats" type="number" class="form-control" value="30" /></div>
+          <div class="form-group"><label>بدء التسجيل</label><input id="coRegStart" type="date" class="form-control" /></div>
+          <div class="form-group"><label>انتهاء التسجيل</label><input id="coRegEnd" type="date" class="form-control" /></div>
+          <div class="form-group"><label>بدء الكورس</label><input id="coStart" type="date" class="form-control" /></div>
+          <div class="form-group"><label>انتهاء الكورس</label><input id="coEnd" type="date" class="form-control" /></div>
+        </div>
+        <div class="form-group"><label>جهة اعتماد الشهادة</label><input id="coCertAuth" class="form-control" value="شركة بريسك BRISK" /></div>
+        <div class="form-group"><label>نبذة عن الكورس</label><textarea id="coDesc" rows="2" class="form-control"></textarea></div>
+        <div class="form-group"><label>محاور الكورس</label><textarea id="coTopics" rows="2" class="form-control"></textarea></div>
+        <div class="form-group"><label>صورة الكورس (اختياري)</label><input id="coImg" type="file" accept="image/*" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">💾 حفظ ونشر الكورس</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE PROJECT -->
+  <div id="projectModal" class="modal">
+    <div class="modal-box">
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--purple);">🚀 إعلان عن مشروع جديد</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('projectModal')">✕</button>
+      </div>
+      <form id="projectForm">
+        <div class="form-grid">
+          <div class="form-group"><label>عنوان المشروع</label><input id="prTitle" class="form-control" required /></div>
+          <div class="form-group"><label>الفئة المستهدفة</label><input id="prTarget" class="form-control" /></div>
+          <div class="form-group"><label>الجهة الداعمة</label><input id="prSponsor" class="form-control" /></div>
+          <div class="form-group"><label>عدد المقاعد</label><input id="prSeats" type="number" class="form-control" value="50" /></div>
+          <div class="form-group"><label>بدء التنفيذ</label><input id="prStart" type="date" class="form-control" /></div>
+          <div class="form-group"><label>بدء التسجيل</label><input id="prRegStart" type="date" class="form-control" /></div>
+          <div class="form-group"><label>انتهاء التسجيل</label><input id="prRegEnd" type="date" class="form-control" /></div>
+          <div class="form-group"><label>اعتماد الشهادات</label><input id="prCertAuth" class="form-control" value="BRISK" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">🚀 إصدار إعلان عن المشروع</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE ANNOUNCEMENT -->
+  <div id="announceModal" class="modal">
+    <div class="modal-box">
+      <div class="toolbar">
+        <h3 style="margin:0;color:var(--purple);">📢 إنشاء إعلان جديد</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('announceModal')">✕</button>
+      </div>
+      <form id="announceForm">
+        <div class="form-group"><label>عنوان الإعلان</label><input id="anTitle" class="form-control" required /></div>
+        <div class="form-group">
+          <label>الفئة المستهدفة</label>
+          <select id="anTarget" class="form-control">
+            <option>المستخدمون كلهم</option>
+            <option>الموظفون</option>
+            <option>المدراء</option>
+            <option>المدربون</option>
+            <option>طلاب الكورسات النشطة</option>
+          </select>
+        </div>
+        <div class="form-group"><label>محتوى الإعلان</label><textarea id="anContent" rows="4" class="form-control" required></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">📢 نشر الإعلان الآن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERIC VIEW / COMPLAINT REPLY -->
+  <div id="detailModal" class="modal">
+    <div class="modal-box">
+      <div class="toolbar">
+        <h3 id="detailTitle" style="margin:0;color:var(--purple);">التفاصيل</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('detailModal')">✕</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

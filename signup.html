@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إنشاء حساب جديد | BRISK</title>
+  <link rel="icon" href="./brisk-logo.png" type="image/png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="auth-card wide">
+    <div class="logo-box">
+      <img src="./brisk-logo.png" alt="BRISK" style="height:60px;" />
+    </div>
+    <h1>إنشاء حساب جديد</h1>
+    <p class="subtitle">املأ بياناتك بدقة للانضمام إلى منصة بريسك</p>
+    <div id="signupAlert" class="alert-box"></div>
+    <form id="signupForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fullName">الاسم الرباعي الكامل</label>
+          <input id="fullName" type="text" class="form-control" placeholder="الاسم الأول الأب الجد العائلة" required />
+        </div>
+        <div class="form-group">
+          <label for="email">البريد الإلكتروني</label>
+          <input id="email" type="email" class="form-control" dir="ltr" placeholder="name@example.com" required />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="whatsapp">رقم الواتساب</label>
+          <div class="phone-row">
+            <select id="countryCode" class="form-control">
+              <option value="+970">🇵🇸 +970</option>
+              <option value="+972">🇵🇸 +972</option>
+              <option value="+962">🇯🇴 +962</option>
+              <option value="+963">🇸🇾 +963</option>
+              <option value="+966">🇸🇦 +966</option>
+              <option value="+965">🇰🇼 +965</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="+20">🇪🇬 +20</option>
+            </select>
+            <input id="whatsapp" type="tel" class="form-control" placeholder="59xxxxxxx" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="birthDate">تاريخ الميلاد</label>
+          <input id="birthDate" type="date" class="form-control" required />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="university">الجامعة</label>
+          <select id="university" class="form-control" required>
+            <option value="">اختر الجامعة...</option>
+            <option>الجامعة الإسلامية</option>
+            <option>كلية العلوم والتكنولوجيا</option>
+            <option>الكلية الجامعية للعلوم التطبيقية</option>
+            <option>جامعة الأزهر</option>
+            <option>جامعة الأقصى</option>
+            <option>جامعة القدس المفتوحة</option>
+            <option>جامعة غزة</option>
+            <option>جامعة فلسطين</option>
+            <option>طالب مدرسة</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="faculty">الكلية</label>
+          <select id="faculty" class="form-control" onchange="updateMajors()" required>
+            <option value="">اختر الكلية...</option>
+            <option value="كلية الهندسة">كلية الهندسة</option>
+            <option value="كلية تكنولوجيا المعلومات">كلية تكنولوجيا المعلومات</option>
+            <option value="كلية الطب">كلية الطب</option>
+            <option value="كلية التمريض">كلية التمريض</option>
+            <option value="كلية أصول الدين">كلية أصول الدين</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="customFacultyWrap" class="form-group" style="display:none;">
+        <label for="customFaculty">اكتب اسم الكلية</label>
+        <input id="customFaculty" type="text" class="form-control" placeholder="اسم الكلية..." />
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="majorSelect">التخصص</label>
+          <select id="majorSelect" class="form-control" required>
+            <option value="">اختر الكلية أولاً...</option>
+          </select>
+          <input id="majorCustom" type="text" class="form-control" placeholder="اكتب تخصصك هنا..." style="display:none;" />
+        </div>
+        <div class="form-group">
+          <label for="academicLevel">المستوى الدراسي</label>
+          <select id="academicLevel" class="form-control" required>
+            <option value="">اختر المستوى...</option>
+            <option>المستوى الأول (السنة الأولى)</option>
+            <option>المستوى الثاني (السنة الثانية)</option>
+            <option>المستوى الثالث (السنة الثالثة)</option>
+            <option>المستوى الرابع (السنة الرابعة)</option>
+            <option>المستوى الخامس (السنة الخامسة)</option>
+            <option>خريج</option>
+            <option>طالب مدرسة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="residentialArea">مكان السكن</label>
+        <select id="residentialArea" class="form-control" required>
+          <option value="">اختر المنطقة...</option>
+          <option>الشمال</option>
+          <option>الوسطى</option>
+          <option>الجنوب</option>
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="password">كلمة المرور (6 خانات على الأقل: حروف وأرقام)</label>
+          <div class="input-wrap">
+            <input id="password" type="password" class="form-control" dir="ltr" oninput="checkPasswordStrength(this.value,'pBar','pTxt')" required />
+            <button type="button" class="pass-toggle" onclick="togglePass('password', this)">👁️</button>
+          </div>
+          <div class="strength-track"><div id="pBar" class="strength-bar"></div></div>
+          <span id="pTxt" class="strength-text"></span>
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">تأكيد كلمة المرور</label>
+          <div class="input-wrap">
+            <input id="confirmPassword" type="password" class="form-control" dir="ltr" required />
+            <button type="button" class="pass-toggle" onclick="togglePass('confirmPassword', this)">👁️</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="signupBtn" class="btn btn-primary">إنشاء الحساب وإرسال رمز التحقق</button>
+    </form>
+    <div style="text-align:center;margin-top:16px;font-size:14px;">
+      لديك حساب بالفعل؟ <a href="./login.html" class="text-link">تسجيل الدخول</a>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script>
+const MAJORS_MAP = {
+  "كلية الهندسة": ["حاسوب", "كهرباء", "ذكاء اصطناعي", "ميكاترونكس", "إلكترونيات", "نظم ذكية", "معماري", "مدني", "صناعي"],
+  "كلية تكنولوجيا المعلومات": ["وسائط متعددة / Multimedia", "تطوير واجهات خلفية / Back-End", "تطوير واجهات أمامية / Front-End", "علوم حاسوب", "أمن سيبراني"],
+  "كلية الطب": ["طب عام", "طب أسنان", "صيدلة"],
+  "كلية التمريض": ["تمريض بكالوريوس", "تمريض دبلوم", "قبالة"],
+  "كلية أصول الدين": ["أصول الدين", "الشريعة والقانون", "الدعوة والإعلام"]
+};
+
+function updateMajors() {
+  const fac = document.getElementById("faculty").value;
+  const sel = document.getElementById("majorSelect");
+  const customFac = document.getElementById("customFacultyWrap");
+  const customMaj = document.getElementById("majorCustom");
+
+  if (fac === "أخرى") {
+    customFac.style.display = "block";
+    sel.style.display = "none"; sel.required = false;
+    customMaj.style.display = "block"; customMaj.required = true;
+  } else {
+    customFac.style.display = "none";
+    sel.style.display = "block"; sel.required = true;
+    customMaj.style.display = "none"; customMaj.required = false;
+    const list = MAJORS_MAP[fac] || [];
+    sel.innerHTML = '<option value="">اختر التخصص...</option>' + list.map(m => `<option>${m}</option>`).join("");
+  }
+}
+
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fullName = document.getElementById("fullName").value.trim().replace(/\s+/g, " ");
+  const email = document.getElementById("email").value.trim();
+  const whatsapp = document.getElementById("countryCode").value + document.getElementById("whatsapp").value.trim();
+  const birthDate = document.getElementById("birthDate").value;
+  const university = document.getElementById("university").value;
+  const facVal = document.getElementById("faculty").value;
+  const faculty = facVal === "أخرى" ? document.getElementById("customFaculty").value.trim() : facVal;
+  const major = facVal === "أخرى" ? document.getElementById("majorCustom").value.trim() : document.getElementById("majorSelect").value;
+  const academicLevel = document.getElementById("academicLevel").value;
+  const residentialArea = document.getElementById("residentialArea").value;
+  const password = document.getElementById("password").value;
+  const confirm = document.getElementById("confirmPassword").value;
+
+  if (fullName.split(" ").length < 4) {
+    return showAlert("signupAlert", "يرجى إدخال الاسم الرباعي كاملاً (4 مقاطع).");
+  }
+  if (password.length < 6 || !(/[a-zA-Z؀-ۿ]/.test(password) && /[0-9]/.test(password))) {
+    return showAlert("signupAlert", "كلمة المرور يجب أن تكون 6 خانات على الأقل وتحتوي على حروف وأرقام معاً.");
+  }
+  if (password !== confirm) {
+    return showAlert("signupAlert", "تأكيد كلمة المرور غير متطابق.");
+  }
+
+  const btn = document.getElementById("signupBtn");
+  btn.disabled = true; btn.textContent = "جاري إنشاء الحساب...";
+
+  const profileData = {
+    full_name: fullName, email, whatsapp, university, faculty, major,
+    academic_level: academicLevel, residential_area: residentialArea, birth_date: birthDate
+  };
+
+  const { data, error } = await window.sb.auth.signUp({
+    email,
+    password,
+    options: { data: profileData }
+  });
+
+  if (error) {
+    showAlert("signupAlert", "تعذر إنشاء الحساب: " + error.message);
+    btn.disabled = false; btn.textContent = "إنشاء الحساب وإرسال رمز التحقق";
+    return;
+  }
+
+  // Save profile immediately if session is active, otherwise save pending for OTP page
+  if (data.user) {
+    await window.sb.from("profiles").upsert({ id: data.user.id, ...profileData });
+  }
+  localStorage.setItem("brisk_pending_profile", JSON.stringify(profileData));
+  window.location.href = `./verify-otp.html?mode=signup&email=${encodeURIComponent(email)}`;
+});
+</script>
+</body>
+</html>
