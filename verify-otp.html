@@ -14,8 +14,8 @@
     <p class="subtitle">أدخل الرمز المكون من 6 أرقام الذي تم إرساله إلى البريد الإلكتروني:<br><strong id="otpEmailShow" dir="ltr" style="color:var(--purple);"></strong></p>
     <div id="otpAlert" class="alert-box"></div>
     <form id="otpForm">
-      <div class="otp-grid">
-        <input class="otp-input" maxlength="1" inputmode="numeric" required />
+      <div class="otp-grid" dir="ltr">
+        <input class="otp-input" maxlength="1" inputmode="numeric" autocomplete="one-time-code" required />
         <input class="otp-input" maxlength="1" inputmode="numeric" required />
         <input class="otp-input" maxlength="1" inputmode="numeric" required />
         <input class="otp-input" maxlength="1" inputmode="numeric" required />
@@ -24,20 +24,52 @@
       </div>
       <button type="submit" id="otpBtn" class="btn btn-primary">تأكيد الرمز</button>
     </form>
+    <div style="text-align:center;margin-top:16px;font-size:14px;">
+      لم يصلك الرمز؟
+      <button type="button" id="resendBtn" class="text-link" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:14px;padding:0;">إعادة إرسال الرمز</button>
+    </div>
   </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
   <script>
 const params = new URLSearchParams(window.location.search);
 const mode = params.get("mode") || "signup";
-const email = params.get("email") || "";
+const email = (params.get("email") || "").trim();
 document.getElementById("otpEmailShow").textContent = email;
+
+function normalizeDigits(str) {
+  return str
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/\D/g, "");
+}
 
 const inputs = [...document.querySelectorAll(".otp-input")];
 inputs.forEach((inp, idx) => {
   inp.addEventListener("input", () => {
+    const clean = normalizeDigits(inp.value);
+    if (clean.length > 1) {
+      clean.slice(0, inputs.length).split("").forEach((ch, i) => {
+        if (inputs[i]) inputs[i].value = ch;
+      });
+      inputs[Math.min(clean.length, inputs.length) - 1].focus();
+      return;
+    }
+    inp.value = clean;
     if (inp.value && idx < inputs.length - 1) inputs[idx + 1].focus();
   });
+
+  inp.addEventListener("paste", (e) => {
+    e.preventDefault();
+    const pasted = normalizeDigits((e.clipboardData || window.clipboardData).getData("text"));
+    if (!pasted) return;
+    pasted.slice(0, inputs.length).split("").forEach((ch, i) => {
+      if (inputs[i]) inputs[i].value = ch;
+    });
+    inputs[Math.min(pasted.length, inputs.length) - 1].focus();
+  });
+
   inp.addEventListener("keydown", (e) => {
     if (e.key === "Backspace" && !inp.value && idx > 0) inputs[idx - 1].focus();
   });
@@ -45,13 +77,27 @@ inputs.forEach((inp, idx) => {
 
 document.getElementById("otpForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const token = inputs.map(i => i.value.trim()).join("");
+  if (!email) return showAlert("otpAlert", "البريد الإلكتروني غير موجود، يرجى العودة والمحاولة من جديد.");
+
+  const token = inputs.map(i => normalizeDigits(i.value)).join("");
+  if (token.length !== 6) return showAlert("otpAlert", "يرجى إدخال رمز التحقق المكون من 6 أرقام كاملاً.");
+
+  const btn = document.getElementById("otpBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري التحقق...";
+
   const { data, error } = await window.sb.auth.verifyOtp({
     email,
     token,
     type: mode === "recovery" ? "recovery" : "signup"
   });
-  if (error) return showAlert("otpAlert", "الرمز غير صحيح أو منتهي الصلاحية.");
+
+  if (error) {
+    showAlert("otpAlert", "الرمز غير صحيح أو منتهي الصلاحية.");
+    btn.disabled = false;
+    btn.textContent = "تأكيد الرمز";
+    return;
+  }
 
   if (mode === "recovery") {
     window.location.href = `./reset-password.html?email=${encodeURIComponent(email)}`;
@@ -63,6 +109,39 @@ document.getElementById("otpForm").addEventListener("submit", async (e) => {
     }
     window.location.href = "./dashboard.html";
   }
+});
+
+// إعادة إرسال الرمز مع مؤقت 60 ثانية
+const resendBtn = document.getElementById("resendBtn");
+let cooldown = 0;
+resendBtn.addEventListener("click", async () => {
+  if (cooldown > 0 || !email) return;
+  resendBtn.disabled = true;
+  resendBtn.textContent = "جاري الإرسال...";
+
+  const res = mode === "recovery"
+    ? await window.sb.auth.resetPasswordForEmail(email)
+    : await window.sb.auth.resend({ type: "signup", email });
+
+  if (res.error) {
+    showAlert("otpAlert", "تعذر إعادة إرسال الرمز حالياً، انتظر قليلاً وحاول مجدداً.");
+    resendBtn.disabled = false;
+    resendBtn.textContent = "إعادة إرسال الرمز";
+    return;
+  }
+
+  showAlert("otpAlert", "تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.", "success");
+  cooldown = 60;
+  const timer = setInterval(() => {
+    cooldown--;
+    if (cooldown <= 0) {
+      clearInterval(timer);
+      resendBtn.disabled = false;
+      resendBtn.textContent = "إعادة إرسال الرمز";
+    } else {
+      resendBtn.textContent = `إعادة الإرسال بعد ${cooldown} ثانية`;
+    }
+  }, 1000);
 });
 </script>
 </body>
